@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Feature Timeline</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="main-header">
+    <div class="container">
+      <img id="logo" alt="DogLog logo" src="/images/doglog-logo.png" class="logo" />
+      <div class="header-content">
+        <h1>Feature Timeline</h1>
+        <p>Plan, track, and manage your app's features with ease.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content container">
+    <section class="form-section">
+      <h2>Add a New Feature</h2>
+      <form id="feature-form" class="feature-form">
+        <div class="form-group">
+          <label for="name">Feature Name</label>
+          <input type="text" id="name" name="name" required placeholder="e.g., User Profiles" />
+        </div>
+
+        <div class="form-group">
+          <label for="dateText">Target Date</label>
+          <div class="date-control">
+            <input type="text" id="dateText" name="dateText" placeholder="DD/MM/YYYY or today" autocomplete="off" />
+            <input type="date" id="dateNative" style="display:none" />
+            <button type="button" class="icon-btn" id="openCalendar" title="Open calendar">📅</button>
+            <button type="button" class="btn-small" id="todayBtn">Today</button>
+            <button type="button" class="btn-small" id="clearDateBtn">Clear</button>
+          </div>
+          <!-- flatpickr will be used for the calendar picker -->
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+          <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+          <script>
+            flatpickr("#dateText", {
+              dateFormat: "d/m/Y",
+              allowInput: true,
+              onChange: function(selectedDates, dateStr, instance) {
+                document.getElementById("dateNative").value = dateStr;
+              }
+            });
+          </script>
+        </div>
+
+        <div class="form-group inline">
+          <label>
+            <input type="checkbox" id="tbd" name="tbd" />
+            TBD (to be determined)
+          </label>
+
+          <label>
+            <input type="checkbox" id="completed" name="completed" />
+            Completed
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="save" class="btn-primary">Add Feature</button>
+          <button type="button" id="clear" class="btn-secondary">Clear Form</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Controls removed; timeline segmented below -->
+
+    <section class="timeline-segments">
+      <div class="segment completed-segment" aria-labelledby="completedTitle">
+        <div class="segment-header"><h3 id="completedTitle">Completed <span id="completedCount" class="count">0</span></h3></div>
+        <ul id="completedList" class="timeline segment-list" role="list"></ul>
+      </div>
+
+      <div class="segment dated-segment" aria-labelledby="datedTitle">
+        <div class="segment-header"><h3 id="datedTitle">Dated <span id="datedCount" class="count">0</span></h3><button id="sortDateBtn" class="btn-small" aria-pressed="false">Sort by date ↓</button></div>
+        <ul id="datedList" class="timeline segment-list" role="list"></ul>
+      </div>
+
+      <div class="segment tbd-segment" aria-labelledby="tbdTitle">
+        <div class="segment-header"><h3 id="tbdTitle">TBD <span id="tbdCount" class="count">0</span></h3></div>
+        <ul id="tbdList" class="timeline segment-list" role="list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="container">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <p>&copy; 2025 DogLog. All rights reserved.</p>
+        <div id="authControls" style="display:flex;align-items:center;gap:8px">
+          <span id="userName" style="color:var(--muted);font-size:13px"></span>
+          <button id="signInBtn" class="btn-small" style="display:none">Sign in</button>
+          <button id="signOutBtn" class="btn-small" style="display:none">Sign out</button>
+        </div>
+          <div>
+            <button id="editOnGithub" class="btn-small">Edit data on GitHub</button>
+          </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Edit on GitHub helper: builds a best-effort edit URL for data/feature_timeline.json
+    document.addEventListener('DOMContentLoaded', ()=>{
+      const btn = document.getElementById('editOnGithub')
+      if(!btn) return
+      btn.addEventListener('click', ()=>{
+        // Try to derive owner/repo/branch from location (GitHub Pages URL patterns)
+        const origin = location.origin
+        const host = location.hostname
+        let editUrl = ''
+        // pattern: <owner>.github.io OR github.io/<repo>
+        if(host.endsWith('github.io')){
+          const parts = host.split('.')
+          const owner = parts[0]
+          // attempt to extract repo from path
+          const pathParts = location.pathname.split('/').filter(Boolean)
+          const repo = pathParts[0] || ''
+          if(repo){
+            editUrl = `https://github.com/${owner}/${repo}/edit/main/data/feature_timeline.json`
+          } else {
+            // fallback: open repo root search (user clicks)
+            editUrl = `https://github.com/${owner}`
+          }
+        } else {
+          // fallback: open the data file in the same origin (useful for local dev)
+          editUrl = `${origin}/data/feature_timeline.json`
+        }
+        window.open(editUrl, '_blank')
+      })
+    })
+  </script>
+  <!-- Optional Firebase sync: drop a firebase-config.js (copy firebase-config.example.js and fill) to enable Firestore syncing -->
+  <script>
+    // attempt to load firebase-config.js if present (no error if missing)
+    (function(){
+      const s = document.createElement('script')
+      s.src = 'firebase-config.js'
+      s.onload = function(){
+        if(window.FIREBASE_CONFIG){
+          const sdk = document.createElement('script')
+          sdk.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js'
+          sdk.onload = function(){
+            const dbsdk = document.createElement('script')
+            dbsdk.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js'
+            const authsdk = document.createElement('script')
+            authsdk.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js'
+            dbsdk.onload = function(){
+              // signal to app.js that Firebase is available
+              window.__FIREBASE_CONFIG_LOADED = true
+              // auth sdk loads in parallel; no need to wait specifically
+            }
+            document.head.appendChild(dbsdk)
+            document.head.appendChild(authsdk)
+          }
+          document.head.appendChild(sdk)
+        }
+      }
+      s.onerror = function(){ /* no config present */ }
+      document.head.appendChild(s)
+    })()
+  </script>
+</body>
+</html>
